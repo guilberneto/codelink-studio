@@ -3,11 +3,29 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import * as Y from 'yjs';
-const app = express(), http = createServer(app), io = new Server(http, { cors: { origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }, maxHttpBufferSize: 2e6 });
+const allowedOrigins = (process.env.CORS_ORIGINS ||
+    'http://localhost:5173,http://127.0.0.1:5173')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+const app = express();
+const http = createServer(app);
+const io = new Server(http, {
+    cors: {
+        origin: allowedOrigins,
+        methods: ['GET', 'POST'],
+    },
+    allowRequest: (req, callback) => {
+        const origin = req.headers.origin;
+        callback(null, !origin || allowedOrigins.includes(origin));
+    },
+    maxHttpBufferSize: 2e6,
+});
 const valid = (n) => typeof n === 'string' && /^[\w-][\w. -]{0,100}\.(html|css|js|ts)$/i.test(n);
 const rooms = new Map();
 const seed = { 'index.html': '<h1>Minha primeira aula</h1><p id="result"></p>', 'style.css': 'body { font-family: system-ui; padding: 24px; }', 'main.ts': 'let contador: number = 0;\nconst nome = "Ana";\ncontador += 1;\nconsole.log(nome, contador);\ndocument.querySelector("#result")!.textContent = String(contador);' };
-const storage = 'workspaces.json';
+const storage = process.env.WORKSPACE_PATH ||
+    'workspaces.json';
 try {
     const saved = JSON.parse(readFileSync(storage, 'utf8'));
     for (const [room, entries] of Object.entries(saved)) {
@@ -117,4 +135,13 @@ io.on('connection', s => {
     s.on('disconnect', () => { leaveCall(); if (room)
         presence(); });
 });
-http.listen(3000, () => console.log('CodeLink :3000'));
+const PORT = Number(process.env.PORT || 3000);
+http.listen(PORT, '0.0.0.0', () => {
+    console.log('====================================');
+    console.log('CodeLink Studio - Backend');
+    console.log(`Porta: ${PORT}`);
+    console.log(`Ambiente: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`Armazenamento: ${storage}`);
+    console.log('Origens autorizadas:', allowedOrigins);
+    console.log('====================================');
+});
