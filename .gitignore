@@ -1,0 +1,35 @@
+
+# Dependências
+node_modules/
+
+# Compilação
+dist/
+build/
+.vite/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Armazenamento local
+workspaces.json
+workspaces.json.tmp
+data/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Testes
+coverage/
